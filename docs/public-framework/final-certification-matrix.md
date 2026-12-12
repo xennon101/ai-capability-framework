@@ -57,7 +57,10 @@ The matrix asserts these workflows exist and contain the expected gates:
 
 - CI with Node 20.x, 22.x, and 24.x.
 - Validate.
-- Security with audit, license, secret, package public, and workspace public checks.
+- Security with production and full dependency audits for both packages, license,
+  secret, package public, and workspace public checks. Release Dry Run and Publish
+  require a passing Security job.
+- CodeQL for GitHub Actions, JavaScript and TypeScript.
 - Docs.
 - Release Dry Run.
 - Publish.

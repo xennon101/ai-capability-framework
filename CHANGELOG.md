@@ -4,6 +4,17 @@ All notable public changes to AI Capability Framework are documented here.
 
 ## Unreleased
 
+## 1.1.4 - 2026-12-12
+
+- Updated locked cross-spawn, ws, Hono and Hono Node adapter versions for optional
+  integrations. Existing applications should follow the
+  [consumer lockfile update instructions](SECURITY.md#dependency-security-updates).
+  Public APIs and optional SDK requirements are unchanged.
+- Added an installed-consumer upgrade check, CodeQL scans and mandatory security checks
+  before release dry-runs and publication. The
+  [documentation tooling follow-up](SECURITY.md#documentation-tooling-follow-up) covers
+  the two remaining moderate development audit entries.
+
 ## 1.1.3 - 2026-10-26
 
 - Consolidated reviewed test, documentation, formatting, YAML and optional AWS SDK

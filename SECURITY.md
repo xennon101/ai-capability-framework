@@ -43,6 +43,15 @@ redacted or removed to protect users.
 
 ## Dependency Security Updates
 
+Version 1.1.4 updates the repository's locked dependencies for optional SDKs. The tested
+resolutions are [cross-spawn 7.1.2](https://github.com/advisories/GHSA-w3gc-668g-rf8f),
+[ws 8.23.2](https://github.com/advisories/GHSA-37g9-w4hg-h9qr),
+[Hono 4.13.26](https://github.com/advisories/GHSA-h7mg-cq63-vhpq) and
+[@hono/node-server 2.1.11](https://github.com/advisories/GHSA-rmxm-3fg6-px4f). These
+updates address Windows process handling, WebSocket memory exhaustion and HTTP
+middleware issues. Exposure depends on which SDKs and transports the host uses. The core
+package still requires only Ajv and YAML.
+
 Version 1.1.2 updates the full repository dependency tree, including development tools
 and optional MCP/HTTP integrations. The optional MCP SDK now requires 1.32.0 or newer;
 the repository tests 1.32.0 and locks 1.32.2. Full and production audits run for both
@@ -59,7 +68,7 @@ Publishing a framework patch does not rewrite an application's existing lockfile
 and verify your application dependencies:
 
 ```sh
-npm install ai-capability-framework@1.1.3
+npm install ai-capability-framework@1.1.4
 npm update fast-uri
 npm ls fast-uri zod
 npm audit
@@ -76,16 +85,28 @@ resolutions, then inspect every nested resolution:
 
 ```sh
 npm install @modelcontextprotocol/sdk@^1.32.2
-npm update proxy-addr hono @hono/node-server ip-address body-parser qs
-npm ls @modelcontextprotocol/sdk proxy-addr hono @hono/node-server ip-address body-parser qs
+npm update proxy-addr ip-address body-parser qs
+npm ls @modelcontextprotocol/sdk proxy-addr ip-address body-parser qs
+```
+
+For applications using MCP, OpenAI or the Agents SDK, refresh the affected transitive
+dependencies already in your tree. Check every nested copy and run the application's
+tests, including any Windows process launches and HTTP middleware. An application that
+directly depends on the Hono Node adapter may need to migrate to the 2.x line.
+
+```sh
+npm update cross-spawn ws hono @hono/node-server
+npm ls --all cross-spawn ws hono @hono/node-server
+npm audit --omit=dev
 npm audit
 ```
 
 Verify that no old nested resolutions remain. Relevant security floors are `proxy-addr`
-2.0.8, Hono 4.13.11, Hono Node adapter 1.19.15, `ip-address` 10.7.4, `body-parser` 2.4.0
-and `qs` 6.16.1. A newer compatible parent may be required when a parent pins an
-affected version exactly. Keep host authentication, trusted-proxy configuration and
-request limits explicit; these updates do not configure them.
+2.0.8, Hono 4.13.16, Hono Node adapter 2.1.3, `cross-spawn` 7.1.1, `ws` 8.23.0,
+`ip-address` 10.7.4, `body-parser` 2.4.0 and `qs` 6.16.1. A newer compatible parent may
+be required when a parent pins an affected version exactly. Keep host authentication,
+trusted-proxy configuration and request limits explicit; these updates do not configure
+them.
 
 Then repeat the dependency listing, audit and application tests. `npm update fast-uri`
 selects a compatible patched release within the installed dependency ranges; for the
@@ -101,6 +122,23 @@ updates on Monday at 05:00 Europe/London. Security alerts and security-update PR
 operate separately from that weekly schedule. Dependency PRs require review and passing
 CI; they do not merge or publish automatically. The existing weekly audit remains
 enabled.
+
+### Documentation tooling follow-up
+
+The 1.1.4 full development audit reports two moderate entries for TypeDoc 0.28.20 and
+its dependency minimatch 10.2.5. These concern
+[glob expansion](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
+[pattern escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4). Neither package
+is required by consumers. Keep documentation inputs and patterns under repository
+review. Forcing minimatch 11 breaks TypeDoc's directory traversal. Track
+[TypeDoc support for minimatch 11](https://github.com/TypeStrong/typedoc/pull/3169) and
+upgrade once a compatible release supports a patched version. Verify a clean full audit,
+generated API references and the complete docs build before closing this item.
+
+Security checks run on pull requests, pushes to main, a weekly schedule and before
+release dry-runs and publication. Any production finding or a high or critical full-tree
+finding blocks release. All findings remain visible. CodeQL scans JavaScript, TypeScript
+and GitHub Actions on pull requests to main, main pushes and weekly.
 
 ## Public Safety
 

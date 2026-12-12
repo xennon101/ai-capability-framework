@@ -10,11 +10,10 @@ export async function checkSdkInstall({ repoRoot, installSource, npmCommand, npm
   const cases = [
     ...["0.11.6", "0.21.0"].map(version => ({ family: "agents", version, packages: [`@openai/agents@${version}`] })),
     ...["6.42.0", "7.43.0"].map(version => ({ family: "openai", version, packages: [`openai@${version}`] })),
-    ...["3.1061.0", "3.1156.0"].map(version => ({ family: "aws", version, packages: [
+    ...[["3.1061.0", "3.996.2"], ["3.1156.0", "3.996.9"]].map(([version, helper]) => ({ family: "aws", version, packages: [
       ...awsPackages.map(name => `${name}@${version}`),
-      // New util-dynamodb releases raise their client peer floor. Bind the
-      // compatible published helper when testing the historical client minimum.
-      ...(version === "3.1061.0" ? ["@aws-sdk/util-dynamodb@3.996.2"] : [])
+      // Each historical SDK must use a helper compatible with that client's peer range.
+      `@aws-sdk/util-dynamodb@${helper}`
     ] }))
   ];
   const directories = [], receipts = [];

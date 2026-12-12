@@ -14,7 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  security:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/security.yml
+
   publish:
+    needs: security
     name: Publish to npm
     runs-on: ubuntu-latest
     env:

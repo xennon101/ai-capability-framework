@@ -138,9 +138,9 @@ describe("public repository release readiness", () => {
     expect(dryRun).toContain("npm run archive:source");
     expect(dryRun).toContain("npm run check:source-archive");
     expect(dryRun).toContain("npm run release:publish:dry");
-    expect(security).toContain("npm audit --omit=dev --audit-level=high");
+    expect(security).toContain("npm audit --omit=dev --audit-level=info");
     expect(security).toContain("npm --prefix agent-skills ci");
-    expect(security).toContain("npm --prefix agent-skills audit --omit=dev --audit-level=high");
+    expect(security).toContain("npm --prefix agent-skills audit --omit=dev --audit-level=info");
     expect(security).toContain("npm run check:licenses");
     expect(security).toContain("npm run check:secrets");
     expect(security).toContain("npm run check:package-public");

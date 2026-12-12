@@ -96,7 +96,7 @@ expect(!/branches:\s*\r?\n\s*-\s*main/.test(releaseDryRunWorkflow), "Release Dry
 expectWorkflowContains(".github/workflows/security.yml", [
   "npm --prefix agent-skills ci",
   "npm audit",
-  "npm --prefix agent-skills audit --omit=dev --audit-level=high",
+  "npm --prefix agent-skills audit --omit=dev --audit-level=info",
   "npm run check:licenses",
   "npm run check:secrets",
   "npm run check:package-public",

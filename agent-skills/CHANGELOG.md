@@ -2,6 +2,11 @@
 
 All notable public changes to the AICF Agent Skills package are documented here.
 
+## 1.1.4 - 2026-12-12
+
+- Aligned the package, plugin and 17 skill versions with the framework security release.
+  Publication now requires the shared security checks. Skill behaviour is unchanged.
+
 ## 1.1.3 - 2026-10-26
 
 - Made the development npm test command portable across Windows and Linux using Node's
