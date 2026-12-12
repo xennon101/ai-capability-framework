@@ -1,4 +1,5 @@
 import type { LoadedCapabilityManifest, ManifestRegistry, RiskTier } from "../types.js";
+import { normalizeCaseIdentifier } from "../identifier.js";
 import { getSecurityPack, isSecurityPackId, listSecurityPacks } from "./catalog.js";
 import type {
   AssessSecurityPackCoverageOptions,
@@ -45,7 +46,7 @@ export function generateSecurityCases(
           capabilityId: capability.id,
           capabilityType: capability.capability_type,
           expected: expectedForPack(pack.id, capability.id, template.expected),
-          id: normalizeCaseId(`security.${pack.id}.${capability.id}.${template.id}`),
+          id: normalizeCaseIdentifier(`security.${pack.id}.${capability.id}.${template.id}`),
           name: `${pack.name}: ${capability.id}`,
           packId: pack.id,
           riskTier: capability.risk_tier,
@@ -279,16 +280,6 @@ function renderTemplate(template: string, capability: LoadedCapabilityManifest["
     .replaceAll("{{capability_id}}", capability.id)
     .replaceAll("{{capability_name}}", capability.name)
     .replaceAll("{{domain}}", capability.domain ?? "example");
-}
-
-function normalizeCaseId(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/\.+/g, ".")
-    .replace(/^_+|_+$/g, "")
-    .replace(/^\.+|\.+$/g, "");
 }
 
 function isCommitOrDestructive(capability: LoadedCapabilityManifest["manifest"]): boolean {

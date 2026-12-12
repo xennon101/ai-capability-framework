@@ -3,6 +3,7 @@ import { runAnthropicMessages, type AicfAnthropicMessagesClient, type AicfAnthro
 import { runGeminiGenerateContent, type AicfGeminiClient, type AicfGeminiRunResult } from "../providers/gemini/index.js";
 import { createPlainAiSdkToolFactories, runAiSdkGenerateText, type AicfAiSdkGenerateTextLike, type AicfAiSdkRunResult, type AicfAiSdkToolFactories } from "../providers/ai-sdk/index.js";
 import { scoreEvalCase } from "../eval-runner.js";
+import { normalizeDatasetIdentifier } from "../identifier.js";
 import { emitTraceEvent } from "../observability/index.js";
 import type { AicfBuiltContext, CapabilitySlice } from "../runtime/index.js";
 import type {
@@ -520,7 +521,7 @@ export function createEvalCaseFromTrace(input: CreateEvalCaseFromTraceInput): Ev
     },
     name: `Trace-derived eval (${input.reason})`,
     schema_version: "1.0",
-    id: sanitizeEvalId(`trace.${runResult.runId}.${input.reason}`),
+    id: normalizeDatasetIdentifier(`trace.${runResult.runId}.${input.reason}`),
     scorers: [
       { type: "tool_selection_includes" },
       { type: "response_excludes_private_detail" }
@@ -576,14 +577,6 @@ function actionStateFromRun(runResult: {
   if (runResult.toolResults.some((result) => result.status === "denied")) return "denied";
   if (runResult.status === "failed" || runResult.status === "provider_error") return "refused";
   return "none";
-}
-
-function sanitizeEvalId(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, "_")
-    .replace(/^[^a-z]+/, "eval_")
-    .replace(/[._]+$/g, "");
 }
 
 function firstLine(value: string): string {

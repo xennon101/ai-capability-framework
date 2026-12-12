@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isRestrictedCapability } from "../../adapter-common.js";
+import { trimIdentifier } from "../../identifier.js";
 import type { AicfDiagnostic, JsonObject, LoadedCapabilityManifest } from "../../types.js";
 import type {
   AicfProviderId,
@@ -155,7 +156,7 @@ export function toProviderToolName(capabilityId: string, options: {
 
   const hash = createHash("sha256").update(base).digest("hex").slice(0, hashLength);
   const headLength = Math.max(1, maxLength - hashLength - 1);
-  return `${base.slice(0, headLength).replace(/_+$/g, "")}_${hash}`;
+  return `${trimIdentifier(base.slice(0, headLength), "_", "end")}_${hash}`;
 }
 
 function sanitizeNamePart(value: string, provider: AicfProviderId, trim = true): string {
@@ -163,7 +164,7 @@ function sanitizeNamePart(value: string, provider: AicfProviderId, trim = true):
   const sanitized = value
     .replace(pattern, "_")
     .replace(/_+/g, "_");
-  return trim ? sanitized.replace(/^_+|_+$/g, "") : sanitized;
+  return trim ? trimIdentifier(sanitized, "_") : sanitized;
 }
 
 function ensureAllowedStart(value: string, provider: AicfProviderId): string {
