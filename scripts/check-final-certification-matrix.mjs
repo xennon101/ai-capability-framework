@@ -92,8 +92,8 @@ export function runFinalCertificationMatrix(options = {}) {
       snippets: [
         "name: Security",
         "npm --prefix agent-skills ci",
-        "npm audit --omit=dev --audit-level=high",
-        "npm --prefix agent-skills audit --omit=dev --audit-level=high",
+        "npm audit --omit=dev --audit-level=info",
+        "npm --prefix agent-skills audit --omit=dev --audit-level=info",
         "npm run check:licenses",
         "npm run check:secrets",
         "npm run check:package-public",

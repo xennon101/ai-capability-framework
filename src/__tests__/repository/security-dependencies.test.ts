@@ -60,13 +60,66 @@ describe("dependency security regressions", () => {
     expect(() => new SourceMapConsumer({ version: 3, sources: ["input.js"], names: [], mappings: "!" }).originalPositionFor({ line: 1, column: 0 })).toThrow();
   });
 
-  it("audits full and production trees for both coordinated packages", () => {
+  it("keeps every locked copy of the affected SDK dependencies patched", () => {
+    const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+    const floors = { "cross-spawn": "7.1.1", ws: "8.23.0", hono: "4.13.16", "@hono/node-server": "2.1.3" };
+    for (const [dependency, minimum] of Object.entries(floors)) {
+      const copies = Object.keys(lock.packages).filter(key => key.endsWith(`node_modules/${dependency}`));
+      expect(copies.length, dependency).toBeGreaterThan(0);
+      for (const key of copies) {
+        const version = lock.packages[key].version;
+        expect(version, key).toMatch(/^\d+\.\d+\.\d+$/u);
+        expect(version.localeCompare(minimum, "en", { numeric: true }), key).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("keeps all audit and hygiene results visible while failing the security job on errors", () => {
     const workflow = parse(readFileSync(".github/workflows/security.yml", "utf8"));
-    const commands = workflow.jobs.security.steps.map((step: { run?: string }) => step.run).filter(Boolean);
+    expect(workflow.on.workflow_call).toBeNull();
+    const job = workflow.jobs.security;
+    expect(job["continue-on-error"]).toBeUndefined();
+    const steps = job.steps;
+    const install = steps.findIndex((step: { id?: string }) => step.id === "installed");
+    expect(install).toBeGreaterThan(0);
+    expect(steps[install].run).toBe("npm --prefix agent-skills ci");
+    const checks = steps.slice(install + 1);
+    const commands = checks.map((step: { run?: string }) => step.run);
     for (const prefix of ["npm", "npm --prefix agent-skills"]) {
       expect(commands).toContain(`${prefix} audit --audit-level=high`);
-      expect(commands).toContain(`${prefix} audit --omit=dev --audit-level=high`);
+      expect(commands).toContain(`${prefix} audit --omit=dev --audit-level=info`);
     }
+    for (const name of ["licenses", "secrets", "package-public", "workspace-public"]) {
+      expect(commands).toContain(`npm run check:${name}`);
+    }
+    for (const [index, step] of checks.entries()) {
+      expect(step["continue-on-error"]).toBeUndefined();
+      if (index > 0) expect(step.if).toBe("${{ !cancelled() && steps.installed.outcome == 'success' }}");
+    }
+  });
+
+  it.each([["publish", "publish"], ["release-dry-run", "release-dry-run"]])(
+    "requires a successful security workflow before %s", (file, jobName) => {
+      const { jobs } = parse(readFileSync(`.github/workflows/${file}.yml`, "utf8"));
+      expect(jobs.security.uses).toBe("./.github/workflows/security.yml");
+      expect(jobs.security.if).toBeUndefined();
+      expect(jobs[jobName].needs).toBe("security");
+      expect(jobs[jobName].if).toBeUndefined();
+    }
+  );
+
+  it("analyzes Actions and JavaScript/TypeScript on PRs, main pushes and a schedule", () => {
+    const workflow = parse(readFileSync(".github/workflows/codeql.yml", "utf8"));
+    expect(workflow.on.push.branches).toEqual(["main"]);
+    expect(workflow.on.pull_request.branches).toEqual(["main"]);
+    expect(workflow.on.schedule).toHaveLength(1);
+    const job = workflow.jobs.analyze;
+    expect(job.strategy.matrix.language).toEqual(["actions", "javascript-typescript"]);
+    expect(job.permissions).toEqual({ contents: "read", "security-events": "write" });
+    expect(job.steps.map((step: { uses: string }) => step.uses)).toContain("github/codeql-action/analyze@v4");
+  });
+
+  it("keeps MCP optional at the supported minimum", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8"));
     expect(pkg.peerDependencies["@modelcontextprotocol/sdk"]).toBe(">=1.32.0");
     expect(pkg.peerDependenciesMeta["@modelcontextprotocol/sdk"].optional).toBe(true);

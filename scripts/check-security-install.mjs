@@ -106,7 +106,41 @@ export async function checkSecurityInstall({ directory, repoRoot, installSource,
     const upgraded = JSON.parse(await readFile(path.join(legacy, "node_modules/fast-uri/package.json"), "utf8")).version.split(".").map(Number);
     assert.ok(upgraded[0] === 3 && (upgraded[1] > 1 || (upgraded[1] === 1 && upgraded[2] >= 9)));
     audit(legacy);
-    console.log(`Security consumers: SDK-free audit, ${checks.join(" / ")}, old-peer rejection and legacy-lock remediation passed.`);
+
+    // Recreate an existing app's transitive lock without shipping the old packages.
+    const integrations = await create({
+      "ai-capability-framework": "1.1.3",
+      "@modelcontextprotocol/sdk": "1.32.2",
+      "@openai/agents": "0.21.0"
+    });
+    const previous = { "cross-spawn": "7.0.6", ws: "8.22.0", hono: "4.13.11", "@hono/node-server": "1.19.15" };
+    const names = Object.keys(previous);
+    const manifest = path.join(integrations, "package.json");
+    const original = await readFile(manifest, "utf8");
+    const installFlags = ["--ignore-scripts", "--no-audit", "--no-fund"];
+    invoke(integrations, "install", "--package-lock-only", ...installFlags,
+      ...Object.entries(previous).map(([name, version]) => `${name}@${version}`));
+    const integrationLock = path.join(integrations, "package-lock.json");
+    const pinned = JSON.parse(await readFile(integrationLock, "utf8"));
+    // Only the SDKs should own these dependencies when the application updates.
+    await writeFile(manifest, original);
+    pinned.packages[""].dependencies = JSON.parse(original).dependencies;
+    await writeFile(integrationLock, JSON.stringify(pinned));
+    invoke(integrations, "ci", ...installFlags);
+    for (const [name, version] of Object.entries(previous)) {
+      const installed = JSON.parse(await readFile(path.join(integrations, "node_modules", name, "package.json"), "utf8"));
+      assert.equal(installed.version, version);
+    }
+    invoke(integrations, "install", ...installFlags, installSource);
+    invoke(integrations, "update", ...installFlags, ...names);
+    const updated = JSON.parse(await readFile(integrationLock, "utf8"));
+    for (const [name, version] of Object.entries(previous)) {
+      const matches = Object.entries(updated.packages).filter(([key]) => key.endsWith(`node_modules/${name}`));
+      assert.ok(matches.length > 0, `Missing SDK dependency: ${name}`);
+      for (const [, entry] of matches) assert.notEqual(entry.version, version, `Stale resolution: ${name}`);
+    }
+    audit(integrations);
+    console.log(`Security consumers: SDK-free audit, ${checks.join(" / ")}, old-peer rejection, legacy URI and SDK lock upgrades passed.`);
   } finally {
     if (process.env.AICF_KEEP_TMP === "1") console.log(`Security consumer directories: ${temporary.join(", ")}`);
     else for (const cwd of temporary) await rm(cwd, { recursive: true, force: true });

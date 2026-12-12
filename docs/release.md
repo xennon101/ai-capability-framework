@@ -236,8 +236,14 @@ and examples should be present at `docs/index.md`, `docs/getting-started/`,
   full release gate, package dry-run, source archive creation/checking, final
   certification, root npm publish dry-run, and agent-skills npm publish dry-run when a
   maintainer starts it with `workflow_dispatch`.
-- `.github/workflows/security.yml` runs production dependency audit, high-confidence
-  secret scanning, package public hygiene, and workspace public hygiene.
+- `.github/workflows/security.yml` checks both lockfiles, licenses, secrets and public
+  artifacts. Release Dry Run and Publish require it to pass. Any production finding,
+  high or critical full-tree finding, or audit error blocks release. Review
+  lower-severity development findings and record outstanding work in
+  [the security policy](../SECURITY.md#documentation-tooling-follow-up).
+- `.github/workflows/codeql.yml` scans JavaScript, TypeScript and GitHub Actions on pull
+  requests to main, main pushes and a weekly schedule. Review the results before
+  tagging.
 - `.github/workflows/docs.yml` runs TypeDoc generation and docs checks for docs and
   example changes.
 

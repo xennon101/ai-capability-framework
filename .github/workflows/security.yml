@@ -8,6 +8,7 @@ on:
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,28 +32,37 @@ jobs:
         run: npm ci
 
       - name: Install agent skills dependencies
+        id: installed
         run: npm --prefix agent-skills ci
 
       - name: Audit root production dependencies
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --omit=dev --audit-level=info
 
+      # Report every independent result after installation, retaining failed steps.
       - name: Audit root full dependency tree
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm audit --audit-level=high
 
       - name: Audit agent skills production dependencies
-        run: npm --prefix agent-skills audit --omit=dev --audit-level=high
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
+        run: npm --prefix agent-skills audit --omit=dev --audit-level=info
 
       - name: Audit agent skills full dependency tree
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm --prefix agent-skills audit --audit-level=high
 
       - name: Check dependency licenses
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm run check:licenses
 
       - name: Scan for high-confidence secrets
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm run check:secrets
 
       - name: Check package public hygiene
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm run check:package-public
 
       - name: Check workspace public hygiene
+        if: ${{ !cancelled() && steps.installed.outcome == 'success' }}
         run: npm run check:workspace-public
