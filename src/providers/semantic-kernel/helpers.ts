@@ -1,4 +1,5 @@
 import { isRestrictedCapability } from "../../adapter-common.js";
+import { trimIdentifier } from "../../identifier.js";
 import type { LoadedCapabilityManifest } from "../../types.js";
 import { AicfProviderError } from "../shared/errors.js";
 import { createProviderToolNameMap } from "../shared/name-mapper.js";
@@ -70,7 +71,7 @@ export function validateSemanticKernelServerUrl(serverUrl: string): string {
 
 export function semanticKernelPluginName(request: Pick<SemanticKernelOpenApiExportRequest, "pluginName">): string {
   const value = request.pluginName?.trim() || defaultSemanticKernelPluginName;
-  return value.replace(/[^a-zA-Z0-9_]+/gu, "_").replace(/^_+|_+$/gu, "") || defaultSemanticKernelPluginName;
+  return trimIdentifier(value.replace(/[^a-zA-Z0-9_]+/gu, "_"), "_") || defaultSemanticKernelPluginName;
 }
 
 export function lifecycleOperationForSemanticKernelCapability(

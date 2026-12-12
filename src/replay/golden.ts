@@ -1,4 +1,5 @@
 import type { EvalCandidateResult, EvalCase } from "../types.js";
+import { normalizeCaseIdentifier } from "../identifier.js";
 import { hashReplayValue } from "./hash.js";
 import { redactedPlaceholder } from "./redaction.js";
 import type {
@@ -160,13 +161,7 @@ function sanitizeArgValue(key: string, value: unknown): unknown {
 }
 
 function normalizeEvalId(value: string): string {
-  const normalized = value
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/\.+/g, ".")
-    .replace(/^_+|_+$/g, "")
-    .replace(/^\.+|\.+$/g, "");
+  const normalized = normalizeCaseIdentifier(value);
   const segments = normalized.split(".")
     .map((segment) => segment.replace(/^([^a-z])/, "a_$1"))
     .filter(Boolean);

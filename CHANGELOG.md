@@ -6,6 +6,9 @@ All notable public changes to AI Capability Framework are documented here.
 
 ## 1.1.4 - 2026-12-12
 
+- Replaced repeated searches for trailing separators with linear scans when normalizing
+  provider, approval, memory, replay and evaluation identifiers. Existing identifier
+  formats and fallback names are preserved.
 - Updated locked cross-spawn, ws, Hono and Hono Node adapter versions for optional
   integrations. Existing applications should follow the
   [consumer lockfile update instructions](SECURITY.md#dependency-security-updates).

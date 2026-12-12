@@ -1,3 +1,4 @@
+import { trimIdentifier } from "../identifier.js";
 import {
   createContextSegment,
   markTainted,
@@ -291,7 +292,7 @@ function parseTime(value: string): number {
 }
 
 function safeId(value: string): string {
-  return value.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "record";
+  return trimIdentifier(value.replace(/[^a-zA-Z0-9_-]+/g, "_"), "_") || "record";
 }
 
 function reason(code: string, message: string, severity: MemoryReason["severity"] = "error"): MemoryReason {

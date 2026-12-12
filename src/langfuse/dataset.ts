@@ -1,4 +1,5 @@
 import type { EvalCase, JsonObject, LoadedEvalCase } from "../types.js";
+import { normalizeDatasetIdentifier } from "../identifier.js";
 import type { EvalCaseLike, LangfuseDatasetExportItem } from "./types.js";
 
 export function createLangfuseDatasetItemsFromEvalCases(
@@ -41,7 +42,7 @@ export function createEvalCaseFromLangfuseDatasetItem(
 
   return {
     expected,
-    id: sanitizeEvalId(item.id),
+    id: normalizeDatasetIdentifier(item.id) || "eval_from_langfuse",
     input: {
       user_message: stringValue(item.input.user_message) ?? stringValue(item.input.text) ?? "Synthetic eval input."
     },
@@ -53,17 +54,6 @@ export function createEvalCaseFromLangfuseDatasetItem(
 
 function unwrapEvalCase(evalCase: EvalCaseLike): EvalCase {
   return "manifest" in evalCase ? (evalCase as LoadedEvalCase).manifest : evalCase as EvalCase;
-}
-
-function sanitizeEvalId(value: string): string {
-  const sanitized = value
-    .toLowerCase()
-    .replace(/[^a-z0-9.]+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^[^a-z]+/, "eval_")
-    .replace(/[._]+$/g, "");
-
-  return sanitized.length > 0 ? sanitized : "eval_from_langfuse";
 }
 
 function stringValue(value: unknown): string | undefined {

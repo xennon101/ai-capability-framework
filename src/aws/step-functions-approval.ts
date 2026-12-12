@@ -3,6 +3,7 @@ import {
   sanitizeAwsDetail
 } from "./helpers.js";
 import { hashAuditValue } from "../audit/index.js";
+import { trimIdentifier } from "../identifier.js";
 import type {
   AwsClientLike,
   StepFunctionsApprovalTaskRecord,
@@ -185,6 +186,6 @@ async function stepFunctionsCommand(commandName: StepFunctionsCommandName, input
 }
 
 function executionName(preparedActionId: string): string {
-  const safe = preparedActionId.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "");
+  const safe = trimIdentifier(preparedActionId.replace(/[^A-Za-z0-9_-]+/g, "-"), "-");
   return `aicf-${safe}`.slice(0, 80);
 }
